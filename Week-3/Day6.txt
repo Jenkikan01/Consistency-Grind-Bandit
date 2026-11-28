@@ -1,0 +1,70 @@
+Date: November 27, 2028.
+
+Level Goal:
+To Obtain the password for the Next Level
+ 
+Bandit Notes and Level:
+Bandit Level 21 to 22 Writeup
+
+Overview
+
+In Bandit Level 21 → Level 22, the goal is to find the password for bandit22 by inspecting 
+scheduled cron jobs running as bandit22 and reading the output file they generate.
+
+
+Step-by-Step Walkthrough
+1. Inspect /etc/cron.d for bandit22 Jobs
+
+	Navigate to /etc/cron.d and list the scheduled job files:
+	    cd /etc/cron.d
+	    ls
+	Among the entries is cronjob_bandit22. 
+		Inspecting its contents shows that /usr/bin/cronjob_bandit22.sh 
+		runs at @reboot and every minute (* * * * *) as user bandit22:
+
+	    cat cronjob_bandit22
+	    @reboot bandit22 /usr/bin/cronjob_bandit22.sh &> /dev/null
+	    * * * * * bandit22 /usr/bin/cronjob_bandit22.sh &> /dev/null
+
+
+2. Examine the Cron Script
+
+	Read /usr/bin/cronjob_bandit22.sh to see what the scheduled job does:
+	    cat /usr/bin/cronjob_bandit22.sh
+
+	    #!/bin/bash
+	    chmod 644 /tmp/t7O6lds9S0RqQh9aMcz6ShpAoZKF7fgv
+	    cat /etc/bandit_pass/bandit22 > /tmp/t7O6lds9S0RqQh9aMcz6ShpAoZKF7fgv
+
+	The script sets /tmp/t7O6lds9S0RqQh9aMcz6ShpAoZKF7fgv to 644 (rw-r--r--) 
+	and writes bandit22's password from /etc/bandit_pass/bandit22 into it every minute.
+
+
+3. Why Direct Execution as bandit21 Failed
+
+	Running /usr/bin/cronjob_bandit22.sh directly as bandit21 
+	    fails with Operation not permitted and Permission denied 
+	    because /tmp/t7O6lds9S0RqQh9aMcz6ShpAoZKF7fgv is owned by 
+	    bandit22 (or restricted) and bandit21 cannot read /etc/bandit_pass/bandit22 
+	    directly. Waiting for the cron job (which runs every minute) lets bandit22 
+	    update the file automatically.
+
+
+4. Read the Output File and Log In as bandit22
+
+	Confirm /tmp/t7O6lds9S0RqQh9aMcz6ShpAoZKF7fgv is a regular ASCII text file 
+	and read its contents:
+
+	    file /tmp/t7O6lds9S0RqQh9aMcz6ShpAoZKF7fgv
+	    cat /tmp/t7O6lds9S0RqQh9aMcz6ShpAoZKF7fgv
+
+	Once retrieved, exit the bandit21 session and connect as bandit22 on port 2220:
+
+	    logout
+	    ssh bandit22@bandit.labs.overthewire.org -p 2220
+
+Key Takeaways
+	System-wide cron jobs in /etc/cron.d/ can run scripts as other users 
+	    (bandit22) on a recurring schedule.
+	When a privileged cron job writes sensitive data to a world-readable 
+	    file (chmod 644), unprivileged users can read the resulting file once the job runs.
