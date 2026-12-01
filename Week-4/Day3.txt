@@ -1,0 +1,49 @@
+Date: December 1, 2026.
+
+Bandit Level 24 - 25 Notes:
+
+Bandit Level Goal:
+
+	To get the password from the daemon listening on port 30002.
+
+Bandit Objective:
+
+	Give the password alongside a 4 digit secret pincode
+	Use Bruteforcing by going on through 10,000 combination
+
+Problem encountered:
+
+	If you ever give the daemon a wrong input is it will message you the
+following:
+	I am the pincode checker for user bandit25. Please enter the password for user bandit24 and the secret pincode on a single line, separated by a space.
+Wrong! Please enter the correct current password and pincode. Try again.
+
+What it means:
+	
+	This means that the Daemon is asking a specific format which is the 
+		password and the pincode should be put in one line at the same
+		time separated by a space.
+
+Solution:
+	print "password %04g\n" $(seq 0 9999) > file
+
+	Breakdown:
+		 seq 0 9999: Generates a sequence of 
+			numbers starting at 0 and ending at 9999.
+
+		 printf "%04g\n": Formats every number in that sequence to be four
+			 digits long (turning 5 into 0005) and adds a new line (\n) after each one.
+
+		 > dictionary: Redirects the output from your screen into a text file named dictionary, 
+			which is commonly used as a PIN wordlist for password testing.
+
+	What this do?
+		We are putting the input inside a file that 
+			will be fed later in the listening daemon.
+	Example Output:
+		Password 0001
+		Password 0002
+
+	nc hostname customport < file 
+		Feeds the file into the listening daemon
+		Tnen some couple of errors will appear until the right 
