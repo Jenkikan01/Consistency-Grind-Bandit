@@ -1,0 +1,51 @@
+Date: December 5, 2026.
+
+Bandit Level 26 - 27 Notes:
+
+Bandit Level Goal:
+
+	To clone a Git repository via SSH using the bandit27-git user and retrieve the password for bandit28 from the cloned files.
+
+Bandit Objective:
+
+	Create a temporary working directory in /tmp.
+	Use git clone over SSH on port 2220 to download the repository belonging to bandit27-git, then read the README file inside it.
+
+Problem encountered:
+
+	Running git clone with the wrong SSH username (bandit27@...) resulted in "Permission denied, please try again."
+	Running git clone with incomplete or guessed repository paths (/home/bandit27-git and /home/bandit27-git/bandit27) resulted in:
+	fatal: '/home/bandit27-git' does not appear to be a git repository
+	fatal: Could not read from remote repository.
+
+What it means:
+	
+	This means that authentication requires the specific bandit27-git user account along with the bandit27 password.
+	Additionally, the actual Git repository is not located directly at the user's home folder,
+		 but inside a subfolder named "repo" (/home/bandit27-git/repo).
+
+Solution:
+	git clone ssh://bandit27-git@bandit.labs.overthewire.org:2220/home/bandit27-git/repo
+
+	Breakdown:
+		git clone: Downloads a full copy of a remote Git repository to your current directory.
+
+		ssh://bandit27-git@bandit.labs.overthewire.org:2220: Specifies the SSH protocol, the bandit27-git username, 
+			the OverTheWire server address, and custom SSH port 2220.
+
+		/home/bandit27-git/repo: Points to the exact directory path where the remote Git repository is stored on the server.
+
+	What this do?
+		It authenticates with the bandit27 password, 
+			downloads the repository into a local folder named "repo", and unpacks the project files.
+
+	Example Output:
+		remote: Enumerating objects: 3, done.
+		remote: Counting objects: 100% (3/3), done.
+		remote: Compressing objects: 100% (2/2), done.
+		remote: Total 3 (delta 0), reused 0 (delta 0), pack-reused 0 (from 0)
+		Receiving objects: 100% (3/3), done.
+
+	cd repo && cat README
+		Navigates into the newly cloned repo folder and reads the README file containing the password for the next level.
+

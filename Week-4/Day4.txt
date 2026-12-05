@@ -1,0 +1,63 @@
+Date: December 3, 2026.
+
+Bandit Level 25 - 26 Notes:
+
+Bandit Level Goal:
+
+	To log in to bandit26 from bandit25, 
+		find out what shell it uses instead of /bin/bash, and break out of it.
+
+Bandit Objective:
+
+	Use the SSH key found in bandit25's home directory to connect to bandit26.
+	Bypass the restricted shell (/usr/bin/showtext) to get a 
+		standard /bin/bash prompt and read the password for bandit26.
+
+Problem encountered:
+
+	When logging into bandit26 using the SSH key, the session displays an ASCII art 
+		banner and immediately closes the connection instead of giving a terminal prompt.
+	Even after shrinking the terminal window to pause the text and pressing 'v' to open vim, 
+		trying to spawn a shell directly just re-runs the restricted shell.
+
+What it means:
+	
+	This means that bandit26's default login shell in /etc/passwd is set to 
+		/usr/bin/showtext (a script that runs 'more' on a text file and exits).
+	Because vim inherits the user's default shell environment variable, 
+		vim still tries to execute /usr/bin/showtext instead of /bin/bash until you manually override it.
+
+Solution:
+	chmod 600 bandit26.sshkey
+	ssh -i bandit26.sshkey bandit26@localhost -p 2220
+
+	(Shrink terminal window vertically so 'more' pauses at --More--, then press 'v' to enter vim)
+
+	:set shell=/bin/bash
+	:shell
+
+	Breakdown:
+		chmod 600 bandit26.sshkey: 
+			Sets strict read/write permissions on the private SSH key so the SSH client will accept it.
+
+		ssh -i bandit26.sshkey bandit26@localhost -p 2220: 
+			Connects to the bandit26 account locally on port 2220 using the identity file.
+
+		Shrink terminal + press 'v': 
+			Forces the 'more' pager to pause instead of finishing, allowing you to press 'v' to launch the vim editor as bandit26.
+
+		:set shell=/bin/bash: 
+			Overrides vim's internal shell setting from /usr/bin/showtext to the standard Bash executable.
+
+		:shell: 
+			Spawns an interactive command prompt using the newly configured /bin/bash shell.
+
+	What this do?
+		It breaks you out of the restricted /usr/bin/showtext loop and drops you into a normal Bash shell logged in as bandit26.
+
+	Example Output:
+		bandit26@bandit:~$
+
+	cat /etc/bandit_pass/bandit26
+		Reads and displays the password file for bandit26 once inside the Bash shell.
+
