@@ -1,0 +1,152 @@
+Date: December 6, 2026.
+
+Bandit Overthewire Linux Notes: Level 28 - 29:
+
+The Goal:
+Retrieve the password for the next Bandit level from a Git repository. In the captured transcript, 
+the repository is for bandit28-git, and the recovered password is for bandit29.
+
+The Problem:
+The current README.md hides the password as:
+
+
+- password: xxxxxxxxxx
+
+The password must be recovered from Git history, 
+because the repository’s old commits still contain the original value.
+
+The Given Data:
+
+    Host: bandit.labs.overthewire.org
+
+    Port: 2220
+
+    Git user: bandit28-git
+
+    Repository path: /home/bandit28-git/repo
+
+    Local clone directory: repo
+
+    Current README.md contents:
+
+
+# Bandit Notes
+Some notes for level29 of bandit.
+
+## credentials
+
+- username: bandit29
+- password: xxxxxxxxxx
+
+    Git commits shown:
+
+        eaed9252bd8c2784382d3499ea2167277fc17472 — fix info leak
+
+        26663cf19bf4014c5f9dc845b9e8feef90a84660 — add missing data
+
+        40f82538831252cec29b2d3d22ec5774369a9325 — initial commit of README.md
+
+    Password recovered from git log -p:
+
+
+
+Em7eGtqaMySwNFjCpwzzHhLhospOcdt0
+
+The syntaxes, errors I have incurred and the syntaxes that 
+caused them as well as anything that appears in the command line:
+
+Commands and command-line output observed:
+
+
+git clone ssh://bandit28-git@bandit.labs.overthewire.org:2220/home/bandit28-git/repo
+ls
+cd repo
+ls
+cat README.md
+nano README.md
+git log
+git diff README.md
+git log -p
+
+Relevant command-line appearances:
+
+
+Cloning into 'repo'...
+bandit28-git@bandit.labs.overthewire.org's password:
+remote: Enumerating objects: 9, done.
+Receiving objects: 100% (9/9), done.
+Resolving deltas: 100% (2/2), done.
+README.md
+[1]+  Stopped                 git log -p
+
+No fatal Git error occurred.
+git diff README.md produced no output because the working tree file had not been changed.
+git log -p printed the useful diff but then stopped, 
+shown as [1]+ Stopped, because the pager/long output was suspended.
+
+Equivalent Command:
+A one-line equivalent to clone and inspect the history without the pager stopping:
+
+
+git clone ssh://bandit28-git@bandit.labs.overthewire.org:2220/home/bandit28-git/repo && cd repo && git --no-pager log -p -- README.md
+
+To directly search for password lines:
+
+
+git clone ssh://bandit28-git@bandit.labs.overthewire.org:2220/home/bandit28-git/repo && cd repo && git --no-pager log -p -- README.md | grep -i password
+
+Explaination:
+The current README.md masks the password, but Git stores previous versions of files in commits. Running git log -p shows 
+the patch/diff for each commit. In the fix info leak commit, the real password was replaced with xxxxxxxxx, revealing the old password:
+diff
+
+-- password: Em7eGtqaMySwNFjCpwzzHhLhospOcdt0
++- password: xxxxxxxxxx
+
+Error Breakdown:
+
+    git diff README.md gave no output: this is not an error. git diff compares the working tree with the index/HEAD; 
+	since nano README.md did not change the file, there was no diff.
+
+    [1]+ Stopped git log -p: git log -p opened a pager or long output and was suspended. This is not a Git failure. 
+	Press q to exit the pager, or use git --no-pager log -p.
+
+    Password prompt: bandit28-git@...'s password: is normal SSH authentication for the Git clone.
+
+    nano README.md opened an editor but did not appear to change anything, so it did not help recover the password.
+
+Examples:
+Useful Git-history commands:
+
+
+git log --oneline
+git log -p -- README.md
+git show 26663cf19bf4014c5f9dc845b9e8feef90a84660:README.md
+git log -p -- README.md | grep -i password
+
+The git show command can display the old version of README.md directly from commit 26663cf....
+
+The Correct Syntax:
+
+git clone ssh://bandit28-git@bandit.labs.overthewire.org:2220/home/bandit28-git/repo
+cd repo
+git --no-pager log -p -- README.md
+
+Or, if using the pager:
+
+git log -p -- README.md
+
+Then press q to quit the pager.
+
+Explaination:
+Cloning the repository creates a local copy. git log -p shows commit history with patches. 
+The old commit contains the password before it was redacted. The recovered credential is:
+
+
+username: bandit29
+password: Em7eGtqaMySwNFjCpwzzHhLhospOcdt0
+
+Use it with:
+
+ssh bandit29@bandit.labs.overthewire.org -p 2220
+
