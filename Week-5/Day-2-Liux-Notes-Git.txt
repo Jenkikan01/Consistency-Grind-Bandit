@@ -1,0 +1,182 @@
+OverTheWire Bandit Linux Notes — Level 29 → 30
+
+Date: December 8, 2026
+Topic: Finding information in a Git repository
+Goal
+
+Retrieve the password for the next Bandit level from the Git repository provided for this level.
+Key idea
+
+The checked-out README.md may not contain the password. Git can retain other versions of a file in earlier commits, other branches, tags, or (sometimes) unreachable objects. Start by examining Git's history and references; you normally do not need to unpack .pack files manually.
+Recommended approach
+
+Clone the repository using the Bandit-provided SSH endpoint, then inspect its references and history:
+
+git clone ssh://bandit29-git@bandit.labs.overthewire.org:2220/home/bandit29-git/repo
+cd repo
+
+git branch -a
+git log --all --oneline --decorate --graph
+git tag -l
+
+If you find a branch such as origin/dev, inspect its README without changing branches:
+
+git show origin/dev:README.md
+
+Or check out the remote branch locally:
+
+git switch --track origin/dev
+cat README.md
+
+Use the branch name actually shown by git branch -a. The important lesson is that the default checkout may not be the only useful version of the repository.
+Inspecting an object by hash
+
+Git can read objects directly, whether they are loose or packed. From the repository root, run:
+
+git cat-file -t <object-id>   # show the object type
+git cat-file -p <object-id>   # pretty-print its contents
+
+For example, to inspect the object ID recorded in these notes:
+
+git cat-file -p d395d041704adca3edf4c99be3b57dcf32dee2a2
+
+The output depends on the object's type. A commit points to a tree; a tree lists files and other trees; a blob contains file data. If the object is a commit, inspect its tree and follow the relevant object IDs until you reach the file blob. git show <object-id> is also convenient for many objects.
+
+    Correction to the original procedure: You generally should not create an unpacked directory inside .git or manually unpack packfiles just to inspect repository contents. Git reads packed objects transparently. Also, git cat-file should be run in the repository (or with --git-dir set), not from an arbitrary directory inside .git.
+
+A quick .git structure guide
+
+Git's internal layout can vary slightly—for example, linked worktrees may use a .git file rather than a directory, and some references may be packed. The descriptions below cover the common layout.
+branches/
+
+A legacy directory retained for compatibility with old Git workflows. It is rarely used in modern repositories and is not where ordinary local branches are stored; those are references under refs/heads/ or in packed-refs.
+config
+
+Repository-local configuration, usually in plain text. It commonly contains settings such as:
+
+    [core]: repository behavior and filesystem-related settings.
+    [remote "origin"]: remote URLs and fetch configuration.
+    [branch "main"]: upstream/tracking settings for a local branch.
+    [user]: optional repository-specific author name and email.
+
+This file is local configuration and is not ordinarily pushed as part of a repository. Like any file, it could be deliberately added to version control, but that is not normal practice.
+description
+
+An optional short repository description, historically used by GitWeb and some Git hosting/front-end software. It does not affect Git's version-control behavior.
+HEAD
+
+A pointer indicating the current checkout. In the usual attached state, it contains a symbolic reference such as:
+
+text
+
+ref: refs/heads/main
+
+The branch reference advances when a commit is made on that branch. In a detached HEAD state, HEAD points directly to a commit instead.
+hooks/
+
+A directory for local scripts that Git can run at particular points in workflows, such as before a commit or when receiving a push. Sample hooks may be present, but are commonly disabled until renamed/enabled. Hooks are not normally versioned or transferred when cloning; teams that need shared hooks generally distribute them through a separate setup process.
+index
+
+Git's binary index, commonly called the staging area. It records the paths and modes staged for the next commit, along with the corresponding object IDs. It also holds cached filesystem metadata to help Git detect changes efficiently.
+
+    git add updates the index and may write blob objects to the object database.
+    During a merge conflict, the index can hold multiple entries for a path: stage 1 (merge base), stage 2 (ours), and stage 3 (theirs). After resolving the conflict, stage the chosen result to replace those entries.
+    To inspect staged entries, use git ls-files --stage rather than trying to read .git/index with cat.
+
+info/
+
+Local, generally unshared repository metadata and settings. Common files include:
+
+    exclude: local ignore patterns with .gitignore syntax. These rules are not committed.
+    refs: reference information generated for certain “dumb” HTTP serving setups.
+    sparse-checkout: patterns used when sparse checkout is enabled.
+
+Not every repository has all of these files.
+logs/
+
+Local reflog records, when reflogs are enabled. Common paths include logs/HEAD and logs/refs/heads/<branch>. Entries record old and new object IDs, identity, time, and an action description. Reflogs can help recover commits after operations such as a reset, but they are local and are not pushed to a remote. Their expiration is configurable; common defaults are 90 days for reachable entries and 30 days for unreachable entries.
+
+Useful command:
+
+git reflog --all
+
+objects/
+
+Git's content-addressed object database. Its main object types are:
+
+    Blob: file contents only; it does not store the filename.
+    Tree: directory entries, including names, modes, and IDs of blobs or nested trees.
+    Commit: a top-level tree ID, parent commit IDs (if any), author/committer information, timestamps, and a commit message.
+    Annotated tag: a reference to another object plus tagger metadata and a message. A lightweight tag is just a reference and is not a tag object.
+
+Objects are identified by a hash of their content. SHA-1 repositories use 40-character IDs; Git also supports SHA-256 repositories, which use 64-character IDs.
+
+    Loose objects are stored in two-character fan-out directories, with the rest of the object ID as the filename. Their contents are compressed.
+    Packfiles bundle objects to save space and improve transfer/storage efficiency. They are usually under objects/pack/, alongside .idx index files.
+    objects/info/ can hold pack and alternate-object metadata.
+
+Use git cat-file or git show to inspect objects. Do not expect to read a loose object file directly with cat.
+packed-refs
+
+An optional plain-text file containing references that Git has packed together. A line typically maps an object ID to a full reference name, such as refs/tags/v1.0. An annotated tag may have a following ^<object-id> line giving the peeled target.
+
+A reference may also exist as a loose file under refs/; Git uses the loose reference when one is present. The precise details of reference storage can depend on the repository and Git version.
+refs/
+
+Human-readable names for object IDs. Common locations include:
+
+    refs/heads/: local branch references.
+    refs/remotes/<remote>/: remote-tracking references, updated by fetch operations.
+    refs/tags/: tag references.
+    refs/stash: usually the reference to the most recent stash, when one exists.
+
+A branch is a movable reference to a commit—not a separate sandbox. Switching branches changes the checkout, and Git prevents overwriting conflicting uncommitted work. Branches are useful for separating lines of development, but they do not inherently isolate files or guarantee safety.
+Four-command Git reconnaissance checklist
+
+Use this when you are authorized to inspect a repository, including a repository supplied for a lab or CTF:
+
+    Review commit history across reachable references
+
+    git log --all --oneline --decorate --graph
+
+    This can reveal commits in other branches or history that are not visible in the current checkout.
+
+    List local and remote-tracking branches
+
+    git branch -a
+
+    A clone may check out only one branch by default; other remote branches can still be available locally as remote-tracking references.
+
+    List and inspect tags
+
+    git tag -l
+    git show <tag-name>
+
+    Tags can identify older snapshots or include an annotated message.
+
+    Check the stash list
+
+    git stash list
+
+    Stashes may contain useful work that is not part of the current branch history.
+
+If you suspect objects were deleted or are no longer referenced, use additional recovery-oriented commands:
+
+git fsck --full --no-reflogs --unreachable
+
+git rev-list --all --objects lists objects reachable from references included by --all; it does not enumerate every object in the database. To enumerate all objects Git can see, including unreachable ones, use:
+
+git cat-file --batch-all-objects --batch-check
+
+Git's object graph: mental model
+
+text
+
+Reference (branch / tag) ──► commit
+HEAD ──► current branch, or directly to a commit
+Commit ──► top-level tree + parent commit(s)
+Tree ──► blobs and nested trees
+Blob ──► file contents
+Annotated tag object ──► another object + tag metadata/message
+
+The names are convenient labels; the underlying history is a graph of objects connected by object IDs.
