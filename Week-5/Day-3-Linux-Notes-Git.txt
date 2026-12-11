@@ -1,0 +1,88 @@
+Date: December 9, 2026.
+
+Goals:
+	Password Retrieval of Bandit Lvl 30 via git.
+
+Problem:
+	The password is hidden somewhere in the repository
+
+Solution:
+
+    Steps to follow:
+	1. Clone the said repository and enter the password
+	    git clone ssh://bandit30@bandit.labs.overthewire.org:2220/home/bandit30-git/repo
+	2. Then use the git tag -l command and it'll show you the following:
+	    secret
+	3. You can also use the following: git tag -l git show secret
+	    secret
+	4. You can find this secret on .git/packed-refs and use cat in it and find the following:
+	    <hash> refs/remotes/origin/master
+	    <hash> refs/tags/secret
+	5. Since we've found already the hash of the secret then we need to use the following
+	to reveal its contents:
+	    git cat-file -p
+
+Additional Notes to remember:
+    git tag -l: 
+	Lists tag names in the repo so you know what bookmarks exist 
+	(tags mark specific points in history).
+    git tag -l git show secret: 
+	Careful here—Git reads git, show, and secret as search patterns for git tag -l 
+	rather than running a second command. Run git show secret by itself to actually 
+	inspect the secret tag. 
+    .git/packed-refs: 
+	Keeps multiple branch/tag pointers inside one file instead of 
+	tons of tiny files, saving space and speeding up lookups.
+    <hash> refs/remotes/origin/master: 
+	Maps a commit hash to your local snapshot of origin/master, 
+	letting Git compare or track changes without hitting the remote every time.
+    <hash> refs/tags/secret: 
+	Maps an object hash to the secret tag so you don't have to 
+	memorize raw hashes—pointing either straight to a commit 
+	(lightweight) or to a tag object with extra metadata (annotated).
+    git cat-file -p <hash>: 
+	Prints the readable contents of a Git object (commit, tree, blob, or tag) 
+	so you can inspect raw data directly when tracing hashes or hidden stuff.
+
+Date: December 10, 2026.
+
+Goals:
+	Password Retrieval of Bandit Lvl 31 via git
+
+Problem:
+	The password can be retrieve by pushing a file to the repository.
+
+
+Solution:
+
+    Steps to follow:
+	1. Clone the said repository and enter the password just like the above step in bandit lvl 30
+	2. After cloning the said repository is switch into that repository via cd
+	3. Once inside is you use the ls -a command to see what files are inside
+	4. Once finished using ls is you'll see the following results:
+	    README.md .gitignore
+	5. Read the README.md using cat and you'll see the following:
+	    This time your task is to push a file to the remote repository.
+
+	    Details:
+		File name: key.txt
+		Content: 'May I come in?'
+		Branch: master
+
+	6. You then create the file may it be nano, vim or any text editor that you have.
+	7. Once created is you switch unto the master branch via the following command:
+                git checkout master
+	8. You then also need to clear the rules inside .gitignore for the rules in it ignores all the files that is named
+		*.txt, you can clear it via nano, vim or other text editors that you prefer.
+	9. Once the above steps are done is you use the following command to stage the file:
+		git add <file.name>
+	10. Once the file is staged is you need to commit it so that we can save our snapshot permanently into the git 
+	    repository history via the following command:
+		git commit -m "<Whatever message that you wanna put in here>"
+	11. Then we push it into github via the following command:
+		git push origin master
+	12. The server will reply to you and give you the password for the next level
+
+The only errors/problem I encountered:
+	You cant push before committing... Thats why the fix for this problem is to commit first before even pushing your work.
+
